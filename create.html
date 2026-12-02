@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Tự viết thiệp pháo hoa</title>
+<link rel="icon" type="image/png" href="https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/firework-burst-icon-v2.png">
+<style>
+	* { box-sizing: border-box; }
+	body {
+		margin: 0;
+		min-height: 100vh;
+		background: radial-gradient(ellipse at top, #2a0b25, #000 70%);
+		color: #fff;
+		font: 16px/1.5 Arial, "Segoe UI", sans-serif;
+		padding: 24px 16px 48px;
+	}
+	.wrap { max-width: 560px; margin: 0 auto; }
+	h1 {
+		margin: 0 0 4px;
+		font-size: 26px;
+		color: #ffd76a;
+		text-align: center;
+	}
+	.sub { margin: 0 0 24px; text-align: center; opacity: 0.75; font-size: 15px; }
+	.panel {
+		background: rgba(255, 255, 255, 0.06);
+		border: 1px solid rgba(255, 191, 54, 0.25);
+		border-radius: 14px;
+		padding: 18px;
+		margin-bottom: 18px;
+	}
+	.panel h2 { margin: 0 0 12px; font-size: 17px; color: #ffbf36; }
+	label { display: block; font-size: 14px; margin: 12px 0 4px; opacity: 0.85; }
+	label:first-of-type { margin-top: 0; }
+	input, textarea {
+		width: 100%;
+		padding: 10px 12px;
+		border: 1px solid rgba(255, 255, 255, 0.2);
+		border-radius: 8px;
+		background: rgba(0, 0, 0, 0.4);
+		color: #fff;
+		font: inherit;
+	}
+	input:focus, textarea:focus { outline: none; border-color: #ffbf36; }
+	textarea { resize: vertical; min-height: 96px; }
+	.hint { font-size: 13px; opacity: 0.6; margin: 4px 0 0; }
+	.line-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+	.line-row input { flex: 1; text-transform: uppercase; }
+	.count { width: 42px; text-align: right; font-size: 12px; opacity: 0.6; }
+	.preview {
+		margin-top: 14px;
+		padding: 18px 8px;
+		border-radius: 10px;
+		background: #000;
+		text-align: center;
+		min-height: 60px;
+	}
+	.preview div {
+		font: 900 clamp(16px, 5.5vw, 26px) Arial, "Segoe UI", sans-serif;
+		letter-spacing: 1px;
+		word-break: break-word;
+	}
+	.c0 { color: #ffd76a; text-shadow: 0 0 10px #ffbf36; }
+	.c1 { color: #ff6b8a; text-shadow: 0 0 10px #ff0043; }
+	.c2 { color: #7ee8ff; text-shadow: 0 0 10px #2fa8ff; }
+	.c3 { color: #e2a8ff; text-shadow: 0 0 10px #b44aff; }
+	.btn {
+		display: inline-block;
+		padding: 12px 22px;
+		border: none;
+		border-radius: 999px;
+		background: linear-gradient(90deg, #ff8a00, #e0115f);
+		color: #fff;
+		font: 700 16px Arial, "Segoe UI", sans-serif;
+		cursor: pointer;
+		text-decoration: none;
+		box-shadow: 0 4px 16px rgba(224, 17, 95, 0.45);
+	}
+	.btn--ghost {
+		background: transparent;
+		border: 1px solid rgba(255, 191, 54, 0.6);
+		color: #ffbf36;
+		box-shadow: none;
+	}
+	.btn--small { padding: 8px 14px; font-size: 14px; }
+	.main-action { display: block; width: 100%; font-size: 18px; padding: 14px; }
+	.error { color: #ff8a8a; font-size: 14px; margin: 8px 0 0; min-height: 1em; }
+	.result { display: none; }
+	.result.show { display: block; }
+	.link-box {
+		display: flex;
+		gap: 8px;
+		margin-bottom: 12px;
+	}
+	.link-box input { flex: 1; font-size: 14px; color: #ffd76a; }
+	.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+	.toast { margin: 10px 0 0; font-size: 14px; color: #7dffa1; min-height: 1em; }
+	.short-title { margin-top: 22px !important; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+	.alias-row { display: flex; gap: 8px; align-items: center; }
+	.alias-prefix { color: #ffbf36; font-weight: 700; }
+	.alias-row input { flex: 1; min-width: 0; }
+	.short-result { margin-top: 10px; }
+	.short-result input { font-size: 16px; font-weight: 700; }
+	.btn:disabled { opacity: 0.5; cursor: wait; }
+</style>
+</head>
+<body>
+<div class="wrap">
+	<h1>🎆 Tự viết thiệp pháo hoa</h1>
+	<p class="sub">Viết lời chúc, chọn chữ hiện trên pháo hoa rồi lấy link gửi đi.</p>
+
+	<form id="form" autocomplete="off">
+		<div class="panel">
+			<h2>1. Người nhận và người gửi</h2>
+			<label for="to">Gửi tới</label>
+			<input id="to" maxlength="24" placeholder="Ví dụ: Chị Hà">
+			<label for="from">Ký tên</label>
+			<input id="from" maxlength="24" placeholder="Ví dụ: Em Sơn">
+		</div>
+
+		<div class="panel">
+			<h2>2. Chữ hiện trên pháo hoa</h2>
+			<div id="lines"></div>
+			<p class="hint">Tối đa 4 dòng, mỗi dòng 22 ký tự. Dòng ngắn thì chữ to, dễ đọc hơn.</p>
+			<div class="preview" id="preview" aria-label="Xem trước chữ pháo hoa"></div>
+		</div>
+
+		<div class="panel">
+			<h2>3. Thiệp mở ra trước khi bắn</h2>
+			<label for="title">Tiêu đề</label>
+			<input id="title" maxlength="40" placeholder="Chúc mừng sinh nhật">
+			<label for="msg">Lời chúc</label>
+			<textarea id="msg" maxlength="300" placeholder="Chúc bạn tuổi mới thật nhiều sức khỏe, luôn vui vẻ và hạnh phúc!"></textarea>
+			<p class="hint"><span id="msgCount">0</span>/300 ký tự</p>
+		</div>
+
+		<button type="submit" class="btn main-action">✨ Xong, tạo link</button>
+		<p class="error" id="error"></p>
+	</form>
+
+	<div class="panel result" id="result">
+		<h2>🎉 Link của bạn</h2>
+		<div class="link-box">
+			<input id="link" readonly aria-label="Link thiệp">
+			<button type="button" class="btn btn--small copy-btn" data-target="link">Sao chép</button>
+		</div>
+		<div class="actions">
+			<a class="btn btn--ghost btn--small" id="open" target="_blank" rel="noopener">👀 Xem thử</a>
+			<button type="button" class="btn btn--ghost btn--small" id="share" hidden>📤 Chia sẻ</button>
+		</div>
+		<p class="toast" id="toast"></p>
+		<p class="hint">Sửa nội dung ở trên thì link sẽ tự cập nhật theo.</p>
+
+		<h2 class="short-title">✂️ Link ngắn tự đặt tên</h2>
+		<div class="alias-row">
+			<span class="alias-prefix">is.gd/</span>
+			<input id="alias" maxlength="30" placeholder="chiha_sn" aria-label="Tên link ngắn" spellcheck="false">
+			<button type="button" class="btn btn--small" id="makeShort">Tạo</button>
+		</div>
+		<p class="hint">5–30 ký tự: chữ không dấu, số hoặc dấu _. Tên đã có người dùng thì chọn tên khác. Link ngắn tạo xong không sửa được; đổi nội dung thì tạo tên mới.</p>
+		<p class="error" id="shortError"></p>
+		<div class="short-result" id="shortResult" hidden>
+			<div class="link-box">
+				<input id="shortLink" readonly aria-label="Link ngắn">
+				<button type="button" class="btn btn--small copy-btn" data-target="shortLink">Sao chép</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script src="./wish.js"></script>
+<script>
+'use strict';
+(() => {
+	const $ = id => document.getElementById(id);
+	const DEFAULT_LINES = ['CHÚC MỪNG', 'SINH NHẬT', ''];
+	const linesBox = $('lines');
+	const lineInputs = [];
+
+	for (let i = 0; i < Wish.LIMITS.lines; i++) {
+		const row = document.createElement('div');
+		row.className = 'line-row';
+		const input = document.createElement('input');
+		input.maxLength = Wish.LIMITS.line;
+		input.placeholder = `Dòng ${i + 1}` + (i ? ' (không bắt buộc)' : '');
+		input.setAttribute('aria-label', `Dòng chữ ${i + 1}`);
+		const count = document.createElement('span');
+		count.className = 'count';
+		row.append(input, count);
+		linesBox.appendChild(row);
+		lineInputs.push({ input, count });
+	}
+
+	function read() {
+		return Wish.normalize({
+			to: $('to').value,
+			from: $('from').value,
+			title: $('title').value,
+			msg: $('msg').value,
+			lines: lineInputs.map(l => l.input.value),
+		});
+	}
+
+	function renderPreview() {
+		const preview = $('preview');
+		preview.textContent = '';
+		const wish = read();
+		lineInputs.forEach(l => { l.count.textContent = `${l.input.value.length}/${Wish.LIMITS.line}`; });
+		$('msgCount').textContent = $('msg').value.length;
+		if (!wish.lines.length) {
+			preview.innerHTML = '<div style="opacity:.4;font-size:15px">Chữ sẽ hiện ở đây</div>';
+			return;
+		}
+		wish.lines.forEach((text, i) => {
+			const d = document.createElement('div');
+			d.className = 'c' + (i % 4);
+			d.textContent = text.toUpperCase();
+			preview.appendChild(d);
+		});
+	}
+
+	// ---------- Long link (compressed, carries the whole greeting) ----------
+	let created = false;
+	let linkSeq = 0;
+	async function updateLink() {
+		const wish = read();
+		if (!wish.lines.length) {
+			$('error').textContent = 'Cần ít nhất 1 dòng chữ cho pháo hoa.';
+			return false;
+		}
+		$('error').textContent = '';
+		const seq = ++linkSeq;
+		const link = await Wish.buildLink(wish);
+		if (seq !== linkSeq) return true; // a newer edit already produced a link
+		if (link !== $('link').value) invalidateShort();
+		$('link').value = link;
+		$('open').href = link;
+		return true;
+	}
+
+	// ---------- Short link via is.gd (custom alias) ----------
+	const ALIAS_RE = /^[A-Za-z0-9_]{5,30}$/;
+	let aliasTouched = false;
+
+	// "Chị Hà" -> "chi_ha"
+	function slugify(s) {
+		return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+			.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30);
+	}
+
+	function suggestAlias() {
+		if (aliasTouched) return;
+		let s = slugify($('to').value);
+		if (s && s.length < 5) s += '_hpbd';
+		$('alias').value = s;
+	}
+
+	function invalidateShort() {
+		if ($('shortResult').hidden) return;
+		$('shortResult').hidden = true;
+		$('shortLink').value = '';
+		$('shortError').textContent = 'Nội dung đã đổi, link ngắn cũ không còn đúng. Hãy tạo link ngắn với tên mới.';
+	}
+
+	// is.gd answers via JSONP, which works from a static page without CORS.
+	function isgd(longUrl, alias) {
+		return new Promise((resolve, reject) => {
+			const cb = 'isgd_cb_' + Date.now();
+			const script = document.createElement('script');
+			const cleanup = () => {
+				delete window[cb];
+				script.remove();
+				clearTimeout(timer);
+			};
+			const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 12000);
+			window[cb] = data => { cleanup(); resolve(data); };
+			script.onerror = () => { cleanup(); reject(new Error('network')); };
+			script.src = 'https://is.gd/create.php?format=json&logstats=0'
+				+ '&callback=' + cb
+				+ '&url=' + encodeURIComponent(longUrl)
+				+ '&shorturl=' + encodeURIComponent(alias);
+			document.head.appendChild(script);
+		});
+	}
+
+	const ISGD_ERRORS = {
+		1: 'Link dài không hợp lệ với is.gd.',
+		2: 'Tên này đã có người dùng hoặc không hợp lệ, hãy chọn tên khác.',
+		3: 'is.gd đang giới hạn số lần tạo, thử lại sau ít phút.',
+		4: 'is.gd đang lỗi, thử lại sau.',
+	};
+
+	async function makeShort() {
+		const alias = $('alias').value.trim();
+		$('shortError').textContent = '';
+		if (!ALIAS_RE.test(alias)) {
+			$('shortError').textContent = 'Tên link cần 5–30 ký tự, chỉ gồm chữ không dấu, số hoặc dấu _.';
+			return;
+		}
+		if (!(await updateLink())) return;
+		const btn = $('makeShort');
+		btn.disabled = true;
+		btn.textContent = 'Đang tạo…';
+		try {
+			const data = await isgd($('link').value, alias);
+			if (data && data.shorturl) {
+				$('shortLink').value = data.shorturl;
+				$('shortResult').hidden = false;
+				$('shortLink').select();
+				toast('Đã tạo link ngắn ✔');
+			} else {
+				$('shortError').textContent = ISGD_ERRORS[data && data.errorcode] || 'Không tạo được link ngắn.';
+			}
+		} catch (err) {
+			$('shortError').textContent = 'Không kết nối được is.gd. Kiểm tra mạng rồi thử lại.';
+		} finally {
+			btn.disabled = false;
+			btn.textContent = 'Tạo';
+		}
+	}
+
+	// ---------- Wiring ----------
+	$('alias').addEventListener('input', () => {
+		aliasTouched = true;
+		$('alias').value = $('alias').value.replace(/[^A-Za-z0-9_]/g, '');
+	});
+	$('alias').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); makeShort(); } });
+	$('makeShort').addEventListener('click', makeShort);
+
+	$('form').addEventListener('input', e => {
+		if (e.target.id === 'to') suggestAlias();
+		renderPreview();
+		if (created) updateLink();
+	});
+
+	$('form').addEventListener('submit', async e => {
+		e.preventDefault();
+		if (!(await updateLink())) return;
+		created = true;
+		suggestAlias();
+		$('result').classList.add('show');
+		$('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+	});
+
+	function toast(msg) {
+		$('toast').textContent = msg;
+		clearTimeout(toast.t);
+		toast.t = setTimeout(() => { $('toast').textContent = ''; }, 2500);
+	}
+
+	document.querySelectorAll('.copy-btn').forEach(btn => btn.addEventListener('click', async () => {
+		const input = $(btn.dataset.target);
+		try {
+			await navigator.clipboard.writeText(input.value);
+		} catch (err) {
+			// Fallback for http:// or older browsers.
+			input.select();
+			document.execCommand('copy');
+		}
+		toast('Đã sao chép link ✔');
+	}));
+
+	if (navigator.share) {
+		$('share').hidden = false;
+		$('share').addEventListener('click', () => {
+			const to = read().to;
+			navigator.share({
+				title: 'Thiệp pháo hoa',
+				text: to ? `Gửi ${to} 🎆` : 'Có một thiệp pháo hoa cho bạn 🎆',
+				// Prefer the short link once it exists.
+				url: $('shortLink').value || $('link').value,
+			}).catch(() => {});
+		});
+	}
+
+	// Edit an existing link: create.html?z=...  Otherwise start from a sample.
+	Wish.decode(location.search).then(existing => {
+		if (existing) {
+			$('to').value = existing.to;
+			$('from').value = existing.from;
+			$('title').value = existing.title;
+			$('msg').value = existing.msg;
+			lineInputs.forEach((l, i) => { l.input.value = existing.lines[i] || ''; });
+		} else {
+			lineInputs.forEach((l, i) => { l.input.value = DEFAULT_LINES[i] || ''; });
+		}
+		renderPreview();
+	});
+})();
+</script>
+</body>
+</html>
